@@ -1,4 +1,4 @@
-# 📰 Fake News Detection
+# Fake News Detection
 
 A machine-learning web app that classifies a news article as **reliable** or **unreliable** from its title, author and body text. It uses NLP preprocessing, TF-IDF features and a Logistic Regression model, served through a Flask web app.
 
