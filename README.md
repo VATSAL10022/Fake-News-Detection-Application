@@ -5,8 +5,9 @@ A web app that predicts whether a news article is reliable or unreliable, based 
 ![App screenshot](reports/screenshot.png)
 
 ## What the app does
-- Predicts reliable / unreliable with a probability bar
-- Shows the words that pushed the prediction each way (TF-IDF weight x model coefficient)
+- Predicts reliable / unreliable with a probability meter
+- Shows the words that pushed the prediction each way (TF-IDF weight x model coefficient) and highlights them inside the article
+- Two example articles from the test set (one real, one fake) to try it quickly
 - Warns when the text is very short, since the model was trained on full articles
 - Small JSON API at `/api/predict`
 
@@ -45,6 +46,7 @@ Logistic Regression did much better, so that's the model the app uses. Precision
 - `src/preprocess.py`: text cleaning used by both training and the app
 - `notebooks/eda.ipynb`: exploration (missing values, label balance, word clouds)
 - `templates/index.html`: the web page
+- `examples.json`: the two sample articles
 - `model/pipeline.joblib`: trained model
 - `reports/`: metrics and confusion matrix
 
