@@ -1,39 +1,43 @@
-from flask import Flask, abort, jsonify, request, render_template
-from sklearn.feature_extraction.text import TfidfTransformer
-from sklearn.feature_extraction.text import CountVectorizer
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.linear_model import LogisticRegression
+# flask app for the fake news model
+# run train.py once first so model/pipeline.joblib exists
+
 import joblib
-from feature import *
-import json
-import sklearn
+from flask import Flask, render_template, request
 
-print("Current scikit-learn version:", sklearn.__version__)
-
-pipeline = joblib.load('./pipeline.sav')
+from src.preprocess import clean_text, combine_fields
 
 app = Flask(__name__)
+model = joblib.load("model/pipeline.joblib")
 
-@app.route('/')
+labels = {0: "Reliable", 1: "Unreliable"}
+
+
+@app.route("/")
 def home():
-    return render_template('index.html')
+    return render_template("index.html")
 
 
-@app.route('/api',methods=['POST'])
-def get_delay():
+@app.route("/predict", methods=["POST"])
+def predict():
+    title = request.form.get("title", "")
+    author = request.form.get("author", "")
+    text = request.form.get("maintext", "")
 
-    result=request.form
-    query_title = result['title']
-    query_author = result['author']
-    query_text = result['maintext']
-    print(query_text)
-    query = get_all_query(query_title, query_author, query_text)
-    user_input = {'query':query}
-    pred = pipeline.predict(query)
-    print(pred)
-    dic = {1:'real',0:'fake'}
-    return f'<html><body><h1>{dic[pred[0]]}</h1> <form action="/"> <button type="submit">back </button> </form></body></html>'
+    if not title.strip() and not text.strip():
+        return render_template("index.html", error="Please enter a title or the article text.")
+
+    content = clean_text(combine_fields(title, author, text))
+    label = int(model.predict([content])[0])
+    prob = model.predict_proba([content])[0][label]
+
+    return render_template(
+        "index.html",
+        result=labels[label],
+        is_fake=(label == 1),
+        confidence=f"{prob:.0%}",
+        form=request.form,
+    )
 
 
-if __name__ == '__main__':
-    app.run(port=8080, debug=True)
+if __name__ == "__main__":
+    app.run(port=8080)

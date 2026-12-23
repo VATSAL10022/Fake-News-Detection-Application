@@ -1,93 +1,50 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-body {font-family: Arial, Helvetica, sans-serif;}
-form {border: 3px solid #f1f1f1;}
-
-input[type=text] {
- width: 100%;
- padding: 12px 20px;
- margin: 8px 0;
- display: inline-block;
- border: 1px solid #ccc;
- box-sizing: border-box;
-}
-
-button {
- background-color: #4CAF50;
- color: white;
- padding: 14px 20px;
- margin: 8px 0;
- border: none;
- cursor: pointer;
- width: 100%;
-}
-
-button:hover {
- opacity: 0.8;
-}
-
-.cancelbtn {
- width: auto;
- padding: 10px 18px;
- background-color: #f44336;
-}
-
-.imgcontainer {
- text-align: center;
- margin: 24px 0 12px 0;
-}
-
-img.avatar {
- width: 20%;
- border-radius: 50%;
-}
-
-.container {
- padding: 16px;
-}
-
-span.psw {
- float: right;
- padding-top: 16px;
-}
-
-/* Change styles for span and cancel button on extra small screens */
-@media screen and (max-width: 300px) {
- span.psw {
-    display: block;
-    float: none;
- }
- .cancelbtn {
-    width: 100%;
- }
-}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fake News Detector</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; color: #222; }
+    h1 { margin-bottom: 4px; }
+    p.sub { color: #666; margin-top: 0; }
+    label { display: block; font-weight: bold; margin-top: 16px; }
+    input, textarea { width: 100%; padding: 10px; margin-top: 6px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font: inherit; }
+    textarea { min-height: 200px; resize: vertical; }
+    button { margin-top: 20px; width: 100%; padding: 14px; border: none; border-radius: 6px; background: #2e7d32; color: #fff; font-size: 16px; cursor: pointer; }
+    button:hover { opacity: 0.9; }
+    .result { margin-top: 24px; padding: 16px; border-radius: 6px; font-size: 18px; }
+    .fake { background: #fdecea; border: 1px solid #f5c2c0; }
+    .real { background: #e8f5e9; border: 1px solid #b7dfb9; }
+    .error { background: #fff4e5; border: 1px solid #ffd8a8; }
+    footer { margin-top: 32px; color: #888; font-size: 13px; }
+  </style>
 </head>
 <body>
+  <h1>Fake News Detector</h1>
+  <p class="sub">Paste a news article to check whether it looks reliable or unreliable.</p>
 
-<h2>Fake News Detector</h2>
-<form id="form_pred" class="contact100-form validate-form" method="post" action="/api">
- <div class="imgcontainer">
-   <img src="/static/indeximage.png" alt="Avatar" class="avatar" >
- </div>
+  <form method="post" action="/predict">
+    <label for="title">Title</label>
+    <input id="title" type="text" name="title" placeholder="Article headline" value="{{ form.title if form else '' }}">
 
- <div class="container">
-   <label for="title"><b>Title</b></label>
-   <input type="text" placeholder="Enter Title" name="title" required>
+    <label for="author">Author</label>
+    <input id="author" type="text" name="author" placeholder="Author name (optional)" value="{{ form.author if form else '' }}">
 
-   <label for="author"><b>Author</b></label>
-   <input type="text" placeholder="Enter Author" name="author" required>
+    <label for="maintext">Article text</label>
+    <textarea id="maintext" name="maintext" placeholder="Paste the full article text">{{ form.maintext if form else '' }}</textarea>
 
-   <label for="maintext"><b>Text</b></label>
-   <input type="text" placeholder="Enter Whole Text" name="maintext" required>
+    <button type="submit">Check article</button>
+  </form>
 
-   <button type="submit">Predict</button>
- </div>
+  {% if error %}
+    <div class="result error">{{ error }}</div>
+  {% elif result %}
+    <div class="result {{ 'fake' if is_fake else 'real' }}">
+      Prediction: <strong>{{ result }}</strong> ({{ confidence }} confidence)
+    </div>
+  {% endif %}
 
-</form>
-
+  <footer>TF-IDF + scikit-learn model trained on the Kaggle Fake News dataset. Just a demo, not a real fact-checker.</footer>
 </body>
 </html>

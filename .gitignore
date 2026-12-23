@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# dataset is on kaggle, too big for github
+data/*.csv
+
+# old model file
+*.sav
+
+.vscode/

@@ -1,74 +1,59 @@
 # Fake News Detection
 
-A machine-learning web app that classifies a news article as **reliable** or **unreliable** from its title, author and body text. It uses NLP preprocessing, TF-IDF features and a Logistic Regression model, served through a Flask web app.
+A web app that predicts whether a news article is reliable or unreliable, based on its title, author and text. I used NLP preprocessing with NLTK, TF-IDF features and a scikit-learn classifier, and built a small Flask app around the model.
 
-![App screenshot](static/screenshot.png) <!-- add a screenshot of the running app here -->
-
-## Problem
-Misleading articles spread quickly online, and checking them by hand doesn't scale. This project builds a text classifier that flags articles likely to be unreliable, as a first-pass filter.
+![App screenshot](reports/screenshot.png)
 
 ## Dataset
-- **Source:** [Kaggle – Fake News competition](https://www.kaggle.com/c/fake-news/data)
-- **Size:** 20,800 labelled training articles (fields: `title`, `author`, `text`, `label`)
-- **Label:** `1` = unreliable, `0` = reliable
-- **Missing values:** 558 titles, 1,957 authors and 39 texts were empty and were filled with blanks.
+Kaggle Fake News competition: https://www.kaggle.com/c/fake-news/data
 
-The raw data is not stored in this repo. Download `train.csv` from Kaggle into `fake-news/`.
+- 20,800 labelled articles with title, author, text and label
+- label 1 = unreliable, 0 = reliable
+- some titles, authors and texts were missing, so I filled them with empty strings
 
-## Approach
-1. **Feature building:** title, author and text were combined into one field.
-2. **Cleaning:** punctuation removed with regex, then tokenised (NLTK). Stop words removed and words lemmatised (WordNet).
-3. **Vectorising:** bag-of-words counts → TF-IDF (L2-normalised), giving 220k features.
-4. **Modelling:** 75/25 train/test split (`random_state=0`). Two models compared.
-5. **Deployment:** the final `CountVectorizer → TfidfTransformer → LogisticRegression` pipeline is saved with `joblib` and served by a Flask app.
+The csv is not in the repo because of its size. Download `train.csv` from Kaggle and put it in the `data` folder.
 
-## Results (5,200-article held-out test set)
+## How it works
+1. Title, author and text are joined into one column.
+2. The text is lowercased, punctuation and stop words are removed, and words are lemmatized (`src/preprocess.py`). The app uses the same function, so new articles are cleaned the same way as the training data.
+3. The data is split 75/25 (stratified) before fitting TF-IDF, so the test set doesn't leak into training.
+4. TF-IDF with unigrams and bigrams.
+5. I compared Logistic Regression and Multinomial Naive Bayes and kept the one with the better F1 score.
+6. The TF-IDF + model pipeline is saved with joblib and loaded by the Flask app, which shows the prediction with a confidence score.
 
-| Model | Train accuracy | Test accuracy |
-|---|---|---|
-| **Logistic Regression** | 1.00 | **0.98** |
-| Multinomial Naive Bayes | 0.88 | 0.83 |
+## Results
+Test set of 5,200 articles (see `reports/metrics.md`):
 
-Logistic Regression, per class:
-
-| Class | Precision | Recall | F1 |
+| Model | Train accuracy | Test accuracy | F1 (unreliable) |
 |---|---|---|---|
-| Unreliable (1) | 0.97 | 0.98 | 0.98 |
-| Reliable (0) | 0.98 | 0.97 | 0.98 |
+| Logistic Regression | 1.000 | 0.981 | 0.981 |
+| Multinomial Naive Bayes | 0.911 | 0.822 | 0.784 |
 
-Confusion matrix (Logistic Regression):
+Logistic Regression did much better, so that's the model the app uses. Precision and recall are both around 97-99% for each class.
 
-|  | Predicted reliable | Predicted unreliable |
-|---|---|---|
-| **Actual reliable** | 2,494 | 70 |
-| **Actual unreliable** | 45 | 2,591 |
-
-Naive Bayes reached high precision on reliable news but missed 853 unreliable articles, which is why Logistic Regression was chosen.
+![Confusion matrix](reports/confusion_matrix.png)
 
 ## Project structure
-```
-├── app.py                 # Flask app (routes: / and /api)
-├── feature.py             # input preprocessing helpers
-├── pipeline.sav           # trained scikit-learn pipeline
-├── fakenews_AI.ipynb      # EDA, preprocessing, modelling
-├── templates/index.html   # input form
-├── static/                # CSS and images
-└── requirements.txt
-```
+- `app.py`: Flask app
+- `train.py`: cleans the data, trains and compares the models, saves the model and reports
+- `src/preprocess.py`: text cleaning used by both training and the app
+- `notebooks/eda.ipynb`: exploration (missing values, label balance, word clouds)
+- `templates/index.html`: the web page
+- `model/pipeline.joblib`: trained model
+- `reports/`: metrics and confusion matrix
 
-## How to run
-```bash
-git clone https://github.com/VATSAL10022/Fake-News-Detection-Application.git
-cd Fake-News-Detection-Application
+## Running it
+```
 pip install -r requirements.txt
+python train.py      # only needed if you want to retrain, needs data/train.csv
 python app.py
 ```
-Open http://localhost:8080, then paste a title, author and article text.
+Then open http://localhost:8080 and paste an article.
 
-## Limitations and next steps
-- Training accuracy of 1.00 suggests some overfitting. Next, tune regularisation (`C`) with cross-validation.
-- The model learns word patterns from one dataset (mostly 2016 US news), so it may not generalise to new topics.
-- Planned: try a transformer model (e.g. DistilBERT), add explainability (top words behind each prediction), and deploy on Streamlit Cloud or Render.
+## Limitations
+- Train accuracy is 100%, so the model fits the training data very closely. The test score is still high, but it would be worth checking on news from other sources.
+- The articles are mostly US news from around 2016, so the model may not work as well on newer topics.
+- Things I'd like to try next: tuning C and the n-gram range with cross-validation, showing the top words behind each prediction, a transformer model like DistilBERT, and deploying the app online.
 
-## Tech stack
-Python · Pandas · NumPy · NLTK · scikit-learn · Flask · Matplotlib · Seaborn · WordCloud
+## Tech
+Python, Pandas, NLTK, scikit-learn, Flask, Matplotlib, WordCloud
