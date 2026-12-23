@@ -4,6 +4,12 @@ A web app that predicts whether a news article is reliable or unreliable, based 
 
 ![App screenshot](reports/screenshot.png)
 
+## What the app does
+- Predicts reliable / unreliable with a probability bar
+- Shows the words that pushed the prediction each way (TF-IDF weight x model coefficient)
+- Warns when the text is very short, since the model was trained on full articles
+- Small JSON API at `/api/predict`
+
 ## Dataset
 Kaggle Fake News competition: https://www.kaggle.com/c/fake-news/data
 
@@ -11,7 +17,7 @@ Kaggle Fake News competition: https://www.kaggle.com/c/fake-news/data
 - label 1 = unreliable, 0 = reliable
 - some titles, authors and texts were missing, so I filled them with empty strings
 
-The csv is not in the repo because of its size. Download `train.csv` from Kaggle and put it in the `data` folder.
+The csv is not in the repo because of its size. The Kaggle competition page doesn't open anymore, but the same `train.csv` is mirrored here: https://huggingface.co/datasets/KarthikaRajagopal/kaggle_fake_train (download `kaggle_fake_train.csv`, rename it to `train.csv` and put it in the `data` folder).
 
 ## How it works
 1. Title, author and text are joined into one column.
@@ -50,10 +56,16 @@ python app.py
 ```
 Then open http://localhost:8080 and paste an article.
 
+API example:
+```
+curl -X POST localhost:8080/api/predict -H "Content-Type: application/json" -d "{\"title\": \"some headline\", \"text\": \"article text\"}"
+```
+It returns the label, the probability and the top words for each side.
+
 ## Limitations
 - Train accuracy is 100%, so the model fits the training data very closely. The test score is still high, but it would be worth checking on news from other sources.
 - The articles are mostly US news from around 2016, so the model may not work as well on newer topics.
-- Things I'd like to try next: tuning C and the n-gram range with cross-validation, showing the top words behind each prediction, a transformer model like DistilBERT, and deploying the app online.
+- Things I'd like to try next: tuning C and the n-gram range with cross-validation, a transformer model like DistilBERT, and deploying the app online.
 
 ## Tech
 Python, Pandas, NLTK, scikit-learn, Flask, Matplotlib, WordCloud

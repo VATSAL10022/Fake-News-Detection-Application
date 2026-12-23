@@ -1,50 +1,47 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fake News Detector</title>
   <style>
-    body { font-family: Arial, Helvetica, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; color: #222; }
-    h1 { margin-bottom: 4px; }
-    p.sub { color: #666; margin-top: 0; }
-    label { display: block; font-weight: bold; margin-top: 16px; }
-    input, textarea { width: 100%; padding: 10px; margin-top: 6px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font: inherit; }
-    textarea { min-height: 200px; resize: vertical; }
-    button { margin-top: 20px; width: 100%; padding: 14px; border: none; border-radius: 6px; background: #2e7d32; color: #fff; font-size: 16px; cursor: pointer; }
-    button:hover { opacity: 0.9; }
-    .result { margin-top: 24px; padding: 16px; border-radius: 6px; font-size: 18px; }
-    .fake { background: #fdecea; border: 1px solid #f5c2c0; }
-    .real { background: #e8f5e9; border: 1px solid #b7dfb9; }
-    .error { background: #fff4e5; border: 1px solid #ffd8a8; }
-    footer { margin-top: 32px; color: #888; font-size: 13px; }
+    body { font-family: "Segoe UI", Arial, sans-serif; max-width: 760px; margin: 30px auto; padding: 0 16px; background: #f4f5f7; }
+    .card { background: #fff; border-radius: 8px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px #0002; }
+    input, textarea { width: 100%; box-sizing: border-box; padding: 9px; margin: 6px 0 12px; border: 1px solid #ccc; border-radius: 6px; font: inherit; }
+    textarea { height: 170px; }
+    button { width: 100%; padding: 12px; border: 0; border-radius: 6px; background: #2e7d32; color: #fff; font-size: 16px; cursor: pointer; }
+    .bar { height: 10px; background: #81c784; border-radius: 5px; margin: 8px 0; }
+    .bar span { display: block; height: 100%; background: #e57373; border-radius: 5px; }
+    .tag { display: inline-block; padding: 3px 9px; margin: 2px; border-radius: 12px; font-size: 14px; }
+    .red { background: #fdecea; color: #b71c1c; }
+    .green { background: #e8f5e9; color: #1b5e20; }
+    .note { color: #666; font-size: 13px; }
   </style>
 </head>
 <body>
   <h1>Fake News Detector</h1>
-  <p class="sub">Paste a news article to check whether it looks reliable or unreliable.</p>
+  <p class="note">Paste a news article to check if it looks reliable or unreliable.</p>
 
-  <form method="post" action="/predict">
-    <label for="title">Title</label>
-    <input id="title" type="text" name="title" placeholder="Article headline" value="{{ form.title if form else '' }}">
+  {% if error %}<div class="card red">{{ error }}</div>{% endif %}
 
-    <label for="author">Author</label>
-    <input id="author" type="text" name="author" placeholder="Author name (optional)" value="{{ form.author if form else '' }}">
-
-    <label for="maintext">Article text</label>
-    <textarea id="maintext" name="maintext" placeholder="Paste the full article text">{{ form.maintext if form else '' }}</textarea>
-
-    <button type="submit">Check article</button>
-  </form>
-
-  {% if error %}
-    <div class="result error">{{ error }}</div>
-  {% elif result %}
-    <div class="result {{ 'fake' if is_fake else 'real' }}">
-      Prediction: <strong>{{ result }}</strong> ({{ confidence }} confidence)
-    </div>
+  {% if res %}
+  <div class="card">
+    <h2 style="margin: 0; color: {{ '#c62828' if res.label == 'Unreliable' else '#2e7d32' }}">{{ res.label }}</h2>
+    <div class="bar"><span style="width: {{ res.fake_prob }}%"></span></div>
+    <div class="note">Chance of being unreliable: {{ res.fake_prob }}%</div>
+    {% if res.short %}<p class="note">Note: the text is quite short, the model works better on full articles.</p>{% endif %}
+    <p><b>Words pointing to unreliable:</b><br>{% for w in res.fake_words %}<span class="tag red">{{ w }}</span>{% endfor %}</p>
+    <p><b>Words pointing to reliable:</b><br>{% for w in res.real_words %}<span class="tag green">{{ w }}</span>{% endfor %}</p>
+  </div>
   {% endif %}
 
-  <footer>TF-IDF + scikit-learn model trained on the Kaggle Fake News dataset. Just a demo, not a real fact-checker.</footer>
+  <form class="card" method="post">
+    <b>Title</b><input name="title" value="{{ form.title if form }}">
+    <b>Author</b><input name="author" placeholder="optional" value="{{ form.author if form }}">
+    <b>Article text</b><textarea name="text">{{ form.text if form }}</textarea>
+    <button>Check article</button>
+  </form>
+
+  <p class="note">TF-IDF + Logistic Regression trained on the Kaggle fake news dataset (98% test accuracy). Just a demo, not a real fact-checker.</p>
 </body>
 </html>
